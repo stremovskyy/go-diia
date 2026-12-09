@@ -3,7 +3,7 @@ module github.com/stremovskyy/go-diia/iit
 go 1.26.0
 
 require (
-	github.com/stremovskyy/go-diia v0.1.0
+	github.com/stremovskyy/go-diia v0.1.2-0.20261209143301-a9198db3c247
 	github.com/stremovskyy/go-diia-iit v0.1.0
 )
 

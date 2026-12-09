@@ -124,6 +124,33 @@ func TestMultisharingArchiveRejectsNilContext(t *testing.T) {
 	}
 }
 
+func TestMultisharingArchiveConflictModeStillVerifiesSignatures(t *testing.T) {
+	entries := testArchiveEntries()
+	metadata := append([]byte(`{"errorDocuments":[{"documentType":"vehicle-license","result":412}],`), entries["metadata.json"][1:]...)
+	entries["metadata.json"] = metadata
+	entries["metadata.json.p7s"] = testSignature(metadata, implementation.SignatureRoleDiiaSeal)
+	archive := encryptTestArchive(t, entries)
+	if _, err := processTestArchive(archive, testPassword); !errors.Is(err, diia.ErrCallback) {
+		t.Fatalf("default processor accepted a conflict: %v", err)
+	}
+
+	processor := NewMultisharingArchiveProcessorWithDocumentConflicts(testDetachedVerifier{})
+	result, err := processor.ProcessArchive(context.Background(), archive, testPassword, testRequestID, testOfferRequestID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conflicts, err := diia.MultisharingDocumentConflicts(result)
+	if err != nil || len(conflicts) != 1 || conflicts[0] != diia.DocumentTypeVehicleLicense {
+		t.Fatalf("conflicts=%v, error=%v", conflicts, err)
+	}
+
+	entries["vehicle-license:1.pdf"] = []byte("%PDF-1.7\nmodified\n%%EOF")
+	if _, err := processor.ProcessArchive(context.Background(), encryptTestArchive(t, entries),
+		testPassword, testRequestID, testOfferRequestID); err == nil {
+		t.Fatal("conflict mode accepted a modified PDF")
+	}
+}
+
 func TestMultisharingArchiveFiveDocumentsAndDistinctVehicles(t *testing.T) {
 	result, err := processTestArchive(encryptTestArchive(t, testArchiveEntries()), testPassword)
 	if err != nil {

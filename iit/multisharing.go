@@ -42,13 +42,23 @@ type DetachedSignatureVerifier interface {
 // MultisharingArchiveProcessor processes the password-protected WinZip AES-256
 // archive delivered in a Diia multi-sharing callback.
 type MultisharingArchiveProcessor struct {
-	verifier DetachedSignatureVerifier
+	verifier               DetachedSignatureVerifier
+	allowDocumentConflicts bool
 }
 
 var _ diia.MultisharingArchiveProcessor = (*MultisharingArchiveProcessor)(nil)
 
 func NewMultisharingArchiveProcessor(verifier DetachedSignatureVerifier) *MultisharingArchiveProcessor {
 	return &MultisharingArchiveProcessor{verifier: verifier}
+}
+
+// NewMultisharingArchiveProcessorWithDocumentConflicts verifies signed archives
+// while allowing PDF/error conflicts for the caller to resolve. Call
+// diia.MultisharingDocumentConflicts to identify them before using the package.
+func NewMultisharingArchiveProcessorWithDocumentConflicts(
+	verifier DetachedSignatureVerifier,
+) *MultisharingArchiveProcessor {
+	return &MultisharingArchiveProcessor{verifier: verifier, allowDocumentConflicts: true}
 }
 
 func (processor *MultisharingArchiveProcessor) ProcessArchive(
@@ -204,6 +214,14 @@ func (processor *MultisharingArchiveProcessor) ProcessArchive(
 		if !used[name] {
 			return nil, errors.New("multi-sharing archive has an unreferenced entry")
 		}
+	}
+
+	if processor.allowDocumentConflicts {
+		if _, err := diia.MultisharingDocumentConflicts(result); err != nil {
+			return nil, err
+		}
+
+		return result, nil
 	}
 
 	if err := diia.ValidateMultisharingPackage(result); err != nil {
