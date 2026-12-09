@@ -135,3 +135,23 @@ func TestValidateMultisharingPackage(t *testing.T) {
 		})
 	}
 }
+
+func TestMultisharingDocumentConflictsStillValidatesDocumentErrors(t *testing.T) {
+	const prefix = `{"documentTypes":["vehicle-license"],"data":{},"errorDocuments":`
+	pkg := multisharingPackage(t, prefix+`[{"documentType":"vehicle-license","result":412}]}`,
+		DocumentTypeVehicleLicense, DocumentTypeVehicleLicense)
+	conflicts, err := MultisharingDocumentConflicts(pkg)
+	if err != nil || len(conflicts) != 1 || conflicts[0] != DocumentTypeVehicleLicense {
+		t.Fatalf("conflicts=%v, error=%v", conflicts, err)
+	}
+
+	for _, records := range []string{
+		`[{"documentType":"vehicle-license","result":200}]}`,
+		`[{"documentType":"vehicle-license","result":412},{"documentType":"vehicle-license","result":404}]}`,
+	} {
+		pkg := multisharingPackage(t, prefix+records, DocumentTypeVehicleLicense)
+		if _, err := MultisharingDocumentConflicts(pkg); !errors.Is(err, ErrCallback) {
+			t.Fatalf("invalid document errors accepted: %v", err)
+		}
+	}
+}
