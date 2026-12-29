@@ -91,15 +91,20 @@ if err == nil {
 }
 ```
 
-Multi-sharing offers can mark document types that the user must select. Every
-`mandatorySharing` type must also appear in `sharing`; this does not set how
-many documents of a type the user chooses. The field is omitted unless set:
+Use `WithMultisharing` when creating or updating a multi-sharing branch and
+when creating its offers. It sends `scopes.multisharing`. Use `WithSharing`
+for a legacy `scopes.sharing` request. Choose one mode per write. When reading
+a branch or offer, the SDK preserves both fields if Diia returns both.
+
+`WithMandatorySharing` selects a subset of the requested document types
+and sends it as `scopes.mandatorySharing` in either mode. Omit it to leave
+selection optional.
 
 ```go
 offer, err := client.Offers().Create().
     WithBranchID(branchID).
     WithName("Document package").
-    WithSharing(diia.DocumentTypeInternalPassport, diia.DocumentTypeVehicleLicense).
+    WithMultisharing(diia.DocumentTypeInternalPassport, diia.DocumentTypeVehicleLicense).
     WithMandatorySharing(diia.DocumentTypeInternalPassport).
     Do(ctx)
 ```

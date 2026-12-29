@@ -87,10 +87,10 @@ func run(action string) error {
 		}
 
 		fmt.Printf(
-			"branch_id=%s\nsharing_scopes=%v\nmultisharing_ready=%t\n",
+			"branch_id=%s\nmultisharing_scopes=%v\nmultisharing_ready=%t\n",
 			branch.ID,
-			branch.Scopes.Sharing,
-			allowsAll(branch.Scopes.Sharing, sharingScopes),
+			branch.Scopes.Multisharing,
+			allowsAll(branch.Scopes.Multisharing, sharingScopes),
 		)
 
 		return nil
@@ -141,7 +141,7 @@ func createBranch(ctx context.Context, client diia.Diia) error {
 		WithName(fields[0]).WithEmail(fields[1]).
 		WithRegion(fields[2]).WithDistrict(fields[3]).
 		WithLocation(fields[4]).WithStreet(fields[5]).WithHouse(fields[6]).
-		WithSharing(sharingScopes...).Do(ctx)
+		WithMultisharing(sharingScopes...).Do(ctx)
 	if err != nil {
 		return err
 	}
@@ -171,13 +171,13 @@ func createOffer(ctx context.Context, client diia.Diia) error {
 		return err
 	}
 
-	if branch == nil || !allowsAll(branch.Scopes.Sharing, sharingScopes) {
+	if branch == nil || !allowsAll(branch.Scopes.Multisharing, sharingScopes) {
 		return errors.New("branch does not allow all four multisharing document types")
 	}
 
 	offer, err := client.Offers().Create().
 		WithBranchID(branchID).WithName(name).
-		WithSharing(sharingScopes...).WithMandatorySharing(sharingScopes...).
+		WithMultisharing(sharingScopes...).WithMandatorySharing(sharingScopes...).
 		WithReturnLink(os.Getenv("DIIA_RETURN_LINK")).Do(ctx)
 	if err != nil {
 		var apiErr *diia.APIError

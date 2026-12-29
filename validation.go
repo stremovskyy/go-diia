@@ -47,7 +47,7 @@ func validateBranchRequest(r *BranchRequest) error {
 		return newValidationError("email", "must be a valid email address")
 	}
 
-	if err := validateDocumentTypes(r.Scopes.Sharing); err != nil {
+	if _, err := validateScopes(r.Scopes.Sharing, r.Scopes.Multisharing); err != nil {
 		return err
 	}
 
@@ -66,13 +66,14 @@ func validateOfferRequest(r *OfferRequest) error {
 		return newValidationError("name", "is required")
 	}
 
-	if err := validateDocumentTypes(r.Scopes.Sharing); err != nil {
+	types, err := validateScopes(r.Scopes.Sharing, r.Scopes.Multisharing)
+	if err != nil {
 		return err
 	}
 
-	sharing := make(map[DocumentType]struct{}, len(r.Scopes.Sharing))
+	sharing := make(map[DocumentType]struct{}, len(types))
 
-	for _, documentType := range r.Scopes.Sharing {
+	for _, documentType := range types {
 		sharing[documentType] = struct{}{}
 	}
 
@@ -84,7 +85,7 @@ func validateOfferRequest(r *OfferRequest) error {
 		}
 
 		if _, ok := sharing[documentType]; !ok {
-			return newValidationError("scopes.mandatorySharing", "must be a subset of scopes.sharing")
+			return newValidationError("scopes.mandatorySharing", "must be a subset of the selected document types")
 		}
 
 		if _, duplicate := mandatory[documentType]; duplicate {
@@ -243,23 +244,28 @@ func validateHTTPS(field, value string, optional bool) error {
 	return nil
 }
 
-func validateDocumentTypes(types []DocumentType) error {
-	if len(types) == 0 {
-		return newValidationError("scopes.sharing", "must contain at least one document type")
+func validateScopes(sharing, multisharing []DocumentType) ([]DocumentType, error) {
+	field, types := "scopes.sharing", sharing
+	if len(multisharing) > 0 {
+		if len(sharing) > 0 {
+			return nil, newValidationError("scopes", "choose either sharing or multisharing")
+		}
+		field, types = "scopes.multisharing", multisharing
 	}
-
+	if len(types) == 0 {
+		return nil, newValidationError("scopes", "sharing or multisharing must contain at least one document type")
+	}
 	seen := make(map[DocumentType]bool, len(types))
 	for _, documentType := range types {
 		if !documentType.Valid() {
-			return newValidationError("scopes.sharing", fmt.Sprintf("unsupported document type %q", documentType))
+			return nil, newValidationError(field, fmt.Sprintf("unsupported document type %q", documentType))
 		}
 		if seen[documentType] {
-			return newValidationError("scopes.sharing", "contains a duplicate document type")
+			return nil, newValidationError(field, "contains a duplicate document type")
 		}
 		seen[documentType] = true
 	}
-
-	return nil
+	return types, nil
 }
 
 func validateIdentifier(field, value string) error {

@@ -88,6 +88,12 @@ func (r *BranchRequest) WithSharing(types ...domain.DocumentType) *BranchRequest
 	return r
 }
 
+func (r *BranchRequest) WithMultisharing(types ...domain.DocumentType) *BranchRequest {
+	r.Scopes.Multisharing = append([]domain.DocumentType(nil), types...)
+
+	return r
+}
+
 type OfferRequest struct {
 	Name       string      `json:"name"`
 	ReturnLink string      `json:"returnLink,omitempty"`
@@ -106,6 +112,12 @@ func (r *OfferRequest) WithName(value string) *OfferRequest {
 
 func (r *OfferRequest) WithSharing(types ...domain.DocumentType) *OfferRequest {
 	r.Scopes.Sharing = append([]domain.DocumentType(nil), types...)
+
+	return r
+}
+
+func (r *OfferRequest) WithMultisharing(types ...domain.DocumentType) *OfferRequest {
+	r.Scopes.Multisharing = append([]domain.DocumentType(nil), types...)
 
 	return r
 }

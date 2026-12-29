@@ -113,6 +113,12 @@ func (b *branchCreateBuilder) WithSharing(types ...DocumentType) BranchCreateBui
 	return b
 }
 
+func (b *branchCreateBuilder) WithMultisharing(types ...DocumentType) BranchCreateBuilder {
+	b.request.WithMultisharing(types...)
+
+	return b
+}
+
 func (b *branchCreateBuilder) WithRunOptions(options ...RunOption) BranchCreateBuilder {
 	b.options = append(b.options, options...)
 
@@ -200,6 +206,12 @@ func (b *branchUpdateBuilder) WithCustomFullAddress(value string) BranchUpdateBu
 
 func (b *branchUpdateBuilder) WithSharing(types ...DocumentType) BranchUpdateBuilder {
 	b.request.WithSharing(types...)
+
+	return b
+}
+
+func (b *branchUpdateBuilder) WithMultisharing(types ...DocumentType) BranchUpdateBuilder {
+	b.request.WithMultisharing(types...)
 
 	return b
 }
@@ -321,6 +333,12 @@ func (b *offerCreateBuilder) WithName(value string) OfferCreateBuilder {
 
 func (b *offerCreateBuilder) WithSharing(types ...DocumentType) OfferCreateBuilder {
 	b.request.WithSharing(types...)
+
+	return b
+}
+
+func (b *offerCreateBuilder) WithMultisharing(types ...DocumentType) OfferCreateBuilder {
+	b.request.WithMultisharing(types...)
 
 	return b
 }

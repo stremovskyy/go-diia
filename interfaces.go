@@ -67,6 +67,7 @@ type BranchCreateBuilder interface {
 	WithCustomFullName(value string) BranchCreateBuilder
 	WithCustomFullAddress(value string) BranchCreateBuilder
 	WithSharing(types ...DocumentType) BranchCreateBuilder
+	WithMultisharing(types ...DocumentType) BranchCreateBuilder
 	WithRunOptions(options ...RunOption) BranchCreateBuilder
 	Do(ctx context.Context) (*Branch, error)
 }
@@ -83,6 +84,7 @@ type BranchUpdateBuilder interface {
 	WithCustomFullName(value string) BranchUpdateBuilder
 	WithCustomFullAddress(value string) BranchUpdateBuilder
 	WithSharing(types ...DocumentType) BranchUpdateBuilder
+	WithMultisharing(types ...DocumentType) BranchUpdateBuilder
 	WithRunOptions(options ...RunOption) BranchUpdateBuilder
 	Do(ctx context.Context) (*Branch, error)
 }
@@ -108,6 +110,7 @@ type OfferCreateBuilder interface {
 	WithBranchID(value string) OfferCreateBuilder
 	WithName(value string) OfferCreateBuilder
 	WithSharing(types ...DocumentType) OfferCreateBuilder
+	WithMultisharing(types ...DocumentType) OfferCreateBuilder
 	WithMandatorySharing(types ...DocumentType) OfferCreateBuilder
 	WithReturnLink(value string) OfferCreateBuilder
 	WithRunOptions(options ...RunOption) OfferCreateBuilder

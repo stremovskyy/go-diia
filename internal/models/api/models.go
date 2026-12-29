@@ -16,7 +16,8 @@ type SessionToken struct {
 }
 
 type BranchScopes struct {
-	Sharing []domain.DocumentType `json:"sharing"`
+	Sharing      []domain.DocumentType `json:"sharing,omitempty"`
+	Multisharing []domain.DocumentType `json:"multisharing,omitempty"`
 }
 
 type Branch struct {
@@ -41,7 +42,8 @@ type BranchList struct {
 }
 
 type OfferScopes struct {
-	Sharing          []domain.DocumentType `json:"sharing"`
+	Sharing          []domain.DocumentType `json:"sharing,omitempty"`
+	Multisharing     []domain.DocumentType `json:"multisharing,omitempty"`
 	MandatorySharing []domain.DocumentType `json:"mandatorySharing,omitempty"`
 }
 

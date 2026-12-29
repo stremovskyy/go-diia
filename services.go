@@ -123,7 +123,10 @@ func branchFromRequest(request *BranchRequest) *Branch {
 		Location: request.Location, Street: request.Street, House: request.House,
 		CustomFullName: request.CustomFullName, CustomFullAddress: request.CustomFullAddress,
 		DeliveryTypes: append([]string(nil), request.DeliveryTypes...), OfferRequestType: request.OfferRequestType,
-		Scopes: BranchScopes{Sharing: append([]DocumentType(nil), request.Scopes.Sharing...)},
+		Scopes: BranchScopes{
+			Sharing:      append([]DocumentType(nil), request.Scopes.Sharing...),
+			Multisharing: append([]DocumentType(nil), request.Scopes.Multisharing...),
+		},
 	}
 }
 

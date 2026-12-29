@@ -45,7 +45,7 @@ func TestMultisharingOfferAndOnlineWireFields(t *testing.T) {
 
 			got, ok := body["scopes"].(map[string]any)
 			want := map[string]any{
-				"sharing":          []any{"internal-passport", "vehicle-license"},
+				"multisharing":     []any{"internal-passport", "vehicle-license"},
 				"mandatorySharing": []any{"internal-passport"},
 			}
 
@@ -75,7 +75,7 @@ func TestMultisharingOfferAndOnlineWireFields(t *testing.T) {
 
 	if _, err := sdk.Offers().Create().
 		WithBranchID("branch").WithName("Package").
-		WithSharing(DocumentTypeInternalPassport, DocumentTypeVehicleLicense).
+		WithMultisharing(DocumentTypeInternalPassport, DocumentTypeVehicleLicense).
 		WithMandatorySharing(DocumentTypeInternalPassport).
 		Do(context.Background()); err != nil {
 		t.Fatal(err)
@@ -270,5 +270,53 @@ func TestOfferRequestPasswordErrors(t *testing.T) {
 
 	if calls.Load() != 0 {
 		t.Fatalf("invalid requests reached the network: %d", calls.Load())
+	}
+}
+
+func TestBranchMultisharingScopes(t *testing.T) {
+	docs := []DocumentType{DocumentTypeInternalPassport, DocumentTypeVehicleLicense}
+	req := NewBranchRequest().WithName("Office").WithEmail("test@example.org").WithRegion("Region").WithDistrict("District").WithLocation("City").WithStreet("Street").WithHouse("1").WithMultisharing(docs...)
+	if err := validateBranchRequest(req); err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wire struct {
+		Scopes map[string][]DocumentType `json:"scopes"`
+	}
+	if err := json.Unmarshal(data, &wire); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(wire.Scopes, map[string][]DocumentType{"multisharing": docs}) {
+		t.Fatalf("scopes = %v", wire.Scopes)
+	}
+	branch := branchFromRequest(req)
+	req.Scopes.Multisharing[0] = DocumentTypeTaxpayerCard
+	if !reflect.DeepEqual(branch.Scopes.Multisharing, docs) || len(branch.Scopes.Sharing) != 0 {
+		t.Fatal("branch did not retain its own copy of multisharing")
+	}
+	var stored Branch
+	if err := json.Unmarshal([]byte(`{"scopes":{"sharing":["driver-license"],"multisharing":["taxpayer-card"]}}`), &stored); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(stored.Scopes.Sharing, []DocumentType{DocumentTypeDriverLicense}) || !reflect.DeepEqual(stored.Scopes.Multisharing, []DocumentType{DocumentTypeTaxpayerCard}) {
+		t.Fatal("mixed response scopes were lost")
+	}
+}
+
+func TestOfferMultisharingValidation(t *testing.T) {
+	doc := DocumentTypeInternalPassport
+	for _, request := range []*OfferRequest{
+		NewOfferRequest().WithName("Package").WithMultisharing(),
+		NewOfferRequest().WithName("Package").WithMultisharing("invalid"),
+		NewOfferRequest().WithName("Package").WithMultisharing(doc, doc),
+		NewOfferRequest().WithName("Package").WithMultisharing(doc).WithMandatorySharing(DocumentTypeTaxpayerCard),
+		NewOfferRequest().WithName("Package").WithSharing(doc).WithMultisharing(doc),
+	} {
+		if err := validateOfferRequest(request); !errors.Is(err, ErrValidation) {
+			t.Errorf("invalid scopes accepted: %v", request.Scopes)
+		}
 	}
 }
